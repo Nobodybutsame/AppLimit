@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AppliLimit</string>
+    <string name="service_desc">Détecte l\'ouverture des applications choisies pour afficher un message de blocage pendant tes plages horaires. Ne lit aucun contenu.</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <style name="AppThemeLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAF8F4</item>
+        <item name="android:colorBackground">#FAF8F4</item>
+        <item name="android:colorAccent">#2E7D4F</item>
+        <item name="android:colorControlActivated">#2E7D4F</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="AppThemeDark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#141A17</item>
+        <item name="android:colorBackground">#141A17</item>
+        <item name="android:colorAccent">#6FC28B</item>
+        <item name="android:colorControlActivated">#6FC28B</item>
+    </style>
+    <style name="BlockTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#16211D</item>
+        <item name="android:colorBackground">#16211D</item>
+    </style>
+</resources>
