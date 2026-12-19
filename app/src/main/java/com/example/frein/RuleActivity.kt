@@ -2,13 +2,13 @@
 package com.example.frein
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,82 +16,97 @@ import android.widget.Toast
 import java.util.UUID
 
 class RuleActivity : Activity() {
+
     override fun onCreate(b: Bundle?) {
         Ui.applyTheme(this)
         super.onCreate(b)
 
         val a = this
         val p = Ui.pal(a)
+
         val id = intent.getStringExtra("id")
-        val existing = id?.let { i -> Prefs.rules(a).firstOrNull { it.id == i } }
+        val existing = id?.let { i ->
+            Prefs.rules(a).firstOrNull { it.id == i }
+        }
 
         var start = existing?.start ?: 22 * 60
         var end = existing?.end ?: 7 * 60
+
         val days = (existing?.days ?: (1..7).toSet()).toMutableSet()
         val apps = (existing?.apps ?: emptySet()).toMutableSet()
 
         // Conteneur principal
         val container = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
+
             setOnApplyWindowInsetsListener { v, ins ->
-                val i = ins.getInsets(WindowInsets.Type.systemBars())
+                val i = ins.getInsets(
+                    android.view.WindowInsets.Type.systemBars()
+                )
                 v.setPadding(0, i.top, 0, i.bottom)
                 ins
             }
         }
 
+        // Partie défilante
         val root = Ui.page(a)
 
         val scrollView = ScrollView(a).apply {
             addView(root)
             isVerticalScrollBarEnabled = false
-            isFillViewport = true
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
             )
         }
 
         container.addView(scrollView)
 
-        // Zone fixe en bas de l'écran
+        // Zone fixe en bas
         val footer = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(
-                Ui.dp(a, 20), Ui.dp(a, 4),
-                Ui.dp(a, 20), Ui.dp(a, 8)
+                Ui.dp(a, 20),
+                Ui.dp(a, 4),
+                Ui.dp(a, 20),
+                Ui.dp(a, 8)
             )
         }
 
-        // Indication de défilement
-        val scrollHint = Ui.text(a, "⌄  ⌄", 22f, p.sub, true).apply {
+        // Flèches indiquant qu'il reste du contenu
+        val scrollHint = Ui.text(a, "⌄   ⌄", 22f, p.sub, true).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
-            layoutParams = Ui.lp(a, 0, 2)
         }
 
         footer.addView(scrollHint)
 
-        setContentView(container)
-
         fun updateScrollHint() {
             scrollHint.visibility =
-                if (scrollView.canScrollVertically(1)) View.VISIBLE
-                else View.GONE
+                if (scrollView.canScrollVertically(1)) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
         }
 
         scrollView.setOnScrollChangeListener {
-                v: View, _, _, _, _ ->
+                _: View, _, _, _, _ ->
             updateScrollHint()
         }
 
-        scrollView.post { updateScrollHint() }
+        setContentView(container)
 
+        // Titre
         root.addView(
             Ui.text(
                 a,
                 if (existing == null) "Nouvelle règle"
                 else "Modifier la règle",
-                28f, p.text, true
+                28f,
+                p.text,
+                true
             )
         )
 
@@ -112,21 +127,30 @@ class RuleActivity : Activity() {
             label: String,
             value: TextView,
             pick: () -> Unit
-        ): LinearLayout = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            background = Ui.ripple(Ui.shape(a, p.card, 20, p.stroke))
-            setPadding(
-                Ui.dp(a, 16), Ui.dp(a, 14),
-                Ui.dp(a, 16), Ui.dp(a, 14)
-            )
-            addView(Ui.text(a, label, 13f, p.sub))
-            addView(value)
-            setOnClickListener { pick() }
-            layoutParams = LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-            ).apply {
-                marginStart = Ui.dp(a, 4)
-                marginEnd = Ui.dp(a, 4)
+        ): LinearLayout {
+            return LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                background = Ui.ripple(
+                    Ui.shape(a, p.card, 20, p.stroke)
+                )
+                setPadding(
+                    Ui.dp(a, 16),
+                    Ui.dp(a, 14),
+                    Ui.dp(a, 16),
+                    Ui.dp(a, 14)
+                )
+                addView(Ui.text(a, label, 13f, p.sub))
+                addView(value)
+                setOnClickListener { pick() }
+
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginStart = Ui.dp(a, 4)
+                    marginEnd = Ui.dp(a, 4)
+                }
             }
         }
 
@@ -139,7 +163,9 @@ class RuleActivity : Activity() {
                     start = h * 60 + m
                     refresh()
                 },
-                start / 60, start % 60, true
+                start / 60,
+                start % 60,
+                true
             ).show()
         })
 
@@ -150,7 +176,9 @@ class RuleActivity : Activity() {
                     end = h * 60 + m
                     refresh()
                 },
-                end / 60, end % 60, true
+                end / 60,
+                end % 60,
+                true
             ).show()
         })
 
@@ -162,17 +190,30 @@ class RuleActivity : Activity() {
         val row = LinearLayout(a)
 
         listOf(
-            "L" to 2, "M" to 3, "M" to 4,
-            "J" to 5, "V" to 6, "S" to 7, "D" to 1
-        ).forEach { (l, d) ->
-            val chip = Ui.chip(a, l)
-            var sel = d in days
-            Ui.chipStyle(chip, sel)
+            "L" to 2,
+            "M" to 3,
+            "M" to 4,
+            "J" to 5,
+            "V" to 6,
+            "S" to 7,
+            "D" to 1
+        ).forEach { (label, day) ->
+
+            val chip = Ui.chip(a, label)
+            var selected = day in days
+
+            Ui.chipStyle(chip, selected)
 
             chip.setOnClickListener {
-                sel = !sel
-                if (sel) days.add(d) else days.remove(d)
-                Ui.chipStyle(chip, sel)
+                selected = !selected
+
+                if (selected) {
+                    days.add(day)
+                } else {
+                    days.remove(day)
+                }
+
+                Ui.chipStyle(chip, selected)
             }
 
             row.addView(chip)
@@ -184,7 +225,8 @@ class RuleActivity : Activity() {
             Ui.text(
                 a,
                 "Si la plage passe minuit, c'est le jour du début qui compte.",
-                13f, p.sub
+                13f,
+                p.sub
             ).apply {
                 layoutParams = Ui.lp(a, 8, 0)
             }
@@ -195,9 +237,12 @@ class RuleActivity : Activity() {
 
         val card = Ui.card(a)
 
+        var saveButton: android.widget.Button? = null
+
         packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER), 0
+                .addCategory(Intent.CATEGORY_LAUNCHER),
+            0
         )
             .map {
                 it.activityInfo.packageName to
@@ -207,32 +252,31 @@ class RuleActivity : Activity() {
             .distinctBy { it.first }
             .sortedBy { it.second.lowercase() }
             .forEach { (pkg, name) ->
-                card.addView(
-                    Ui.check(a, name, pkg in apps) { on ->
-                        if (on) apps.add(pkg)
-                        else apps.remove(pkg)
 
-                        saveButton.visibility =
-                            if (apps.isNotEmpty()) View.VISIBLE
-                            else View.GONE
+                card.addView(
+                    Ui.check(a, name, pkg in apps) { checked ->
+
+                        if (checked) {
+                            apps.add(pkg)
+                        } else {
+                            apps.remove(pkg)
+                        }
+
+                        saveButton?.visibility =
+                            if (apps.isNotEmpty()) {
+                                View.VISIBLE
+                            } else {
+                                View.GONE
+                            }
                     }
                 )
             }
 
         root.addView(card)
 
-        // Suppression d'une règle existante
-        if (existing != null) {
-            root.addView(
-                Ui.button(a, "Supprimer cette règle", false) {
-                    Prefs.delete(a, existing.id)
-                    finish()
-                }
-            )
-        }
+        // Bouton Enregistrer fixe
+        val save = Ui.button(a, "Enregistrer") {
 
-        // Bouton fixe Enregistrer
-        saveButton = Ui.button(a, "Enregistrer") {
             if (apps.isEmpty() || days.isEmpty()) {
                 Toast.makeText(
                     a,
@@ -244,21 +288,54 @@ class RuleActivity : Activity() {
                     a,
                     Rule(
                         id ?: UUID.randomUUID().toString(),
-                        apps.toSet(), start, end, days.toSet()
+                        apps.toSet(),
+                        start,
+                        end,
+                        days.toSet()
                     )
                 )
+
                 finish()
             }
-        }.apply {
-            visibility =
-                if (apps.isNotEmpty()) View.VISIBLE else View.GONE
         }
 
-        footer.addView(saveButton)
+        saveButton = save
+
+        save.visibility =
+            if (apps.isNotEmpty()) View.VISIBLE
+            else View.GONE
+
+        footer.addView(save)
+
+        // Bouton Supprimer fixe, uniquement pour une règle existante
+        if (existing != null) {
+
+            val delete = Ui.button(
+                a,
+                "Supprimer cette règle",
+                false
+            ) {
+
+                AlertDialog.Builder(a)
+                    .setTitle("Supprimer cette règle ?")
+                    .setMessage(
+                        "Cette règle sera définitivement supprimée."
+                    )
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Supprimer") { _, _ ->
+                        Prefs.delete(a, existing.id)
+                        finish()
+                    }
+                    .show()
+            }
+
+            footer.addView(delete)
+        }
+
         container.addView(footer)
 
-        scrollView.post { updateScrollHint() }
+        scrollView.post {
+            updateScrollHint()
+        }
     }
-
-    private lateinit var saveButton: android.widget.Button
 }
