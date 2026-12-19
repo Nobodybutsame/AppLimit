@@ -1,5 +1,5 @@
 
-name: AppliLimit - Build APK
+name: AppliLimit - Build Release
 
 on:
   push:
@@ -36,19 +36,29 @@ jobs:
 
       - name: Vérifier les fichiers Gradle
         run: |
-          ls -la
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
 
-      - name: Compiler AppliLimit
+      - name: Restaurer la clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/applimit-release.jks"
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/applimit-release.jks" >> "$GITHUB_ENV"
+
+      - name: Compiler APK Release signé
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
 
-      - name: Publier APK
+      - name: Publier APK Release
         uses: actions/upload-artifact@v4
         with:
-          name: AppliLimit-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: AppliLimit-Release
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
