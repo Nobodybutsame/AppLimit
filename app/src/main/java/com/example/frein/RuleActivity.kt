@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -40,9 +41,7 @@ class RuleActivity : Activity() {
             orientation = LinearLayout.VERTICAL
 
             setOnApplyWindowInsetsListener { v, ins ->
-                val i = ins.getInsets(
-                    android.view.WindowInsets.Type.systemBars()
-                )
+                val i = ins.getInsets(WindowInsets.Type.systemBars())
                 v.setPadding(0, i.top, 0, i.bottom)
                 ins
             }
@@ -66,22 +65,35 @@ class RuleActivity : Activity() {
         // Zone fixe en bas
         val footer = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(
                 Ui.dp(a, 20),
-                Ui.dp(a, 4),
+                Ui.dp(a, 2),
                 Ui.dp(a, 20),
                 Ui.dp(a, 8)
             )
         }
 
-        // Flèches indiquant qu'il reste du contenu
-        val scrollHint = Ui.text(a, "⌄   ⌄", 22f, p.sub, true).apply {
+        // Deux flèches verticales rapprochées
+        val scrollHint = Ui.text(
+            a,
+            "⌄\n⌄",
+            22f,
+            p.sub,
+            true
+        ).apply {
             gravity = Gravity.CENTER
+            setLineSpacing(-8f, 1f)
             visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         }
 
         footer.addView(scrollHint)
 
+        // Mise à jour des flèches selon le défilement
         fun updateScrollHint() {
             scrollHint.visibility =
                 if (scrollView.canScrollVertically(1)) {
@@ -127,20 +139,23 @@ class RuleActivity : Activity() {
             label: String,
             value: TextView,
             pick: () -> Unit
-        ): LinearLayout {
-            return LinearLayout(a).apply {
+        ): LinearLayout =
+            LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
                 background = Ui.ripple(
                     Ui.shape(a, p.card, 20, p.stroke)
                 )
+
                 setPadding(
                     Ui.dp(a, 16),
                     Ui.dp(a, 14),
                     Ui.dp(a, 16),
                     Ui.dp(a, 14)
                 )
+
                 addView(Ui.text(a, label, 13f, p.sub))
                 addView(value)
+
                 setOnClickListener { pick() }
 
                 layoutParams = LinearLayout.LayoutParams(
@@ -152,7 +167,6 @@ class RuleActivity : Activity() {
                     marginEnd = Ui.dp(a, 4)
                 }
             }
-        }
 
         val times = LinearLayout(a)
 
@@ -237,8 +251,6 @@ class RuleActivity : Activity() {
 
         val card = Ui.card(a)
 
-        var saveButton: android.widget.Button? = null
-
         packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER),
@@ -262,7 +274,7 @@ class RuleActivity : Activity() {
                             apps.remove(pkg)
                         }
 
-                        saveButton?.visibility =
+                        saveButton.visibility =
                             if (apps.isNotEmpty()) {
                                 View.VISIBLE
                             } else {
@@ -275,7 +287,7 @@ class RuleActivity : Activity() {
         root.addView(card)
 
         // Bouton Enregistrer fixe
-        val save = Ui.button(a, "Enregistrer") {
+        val saveButton = Ui.button(a, "Enregistrer") {
 
             if (apps.isEmpty() || days.isEmpty()) {
                 Toast.makeText(
@@ -299,23 +311,20 @@ class RuleActivity : Activity() {
             }
         }
 
-        saveButton = save
-
-        save.visibility =
+        saveButton.visibility =
             if (apps.isNotEmpty()) View.VISIBLE
             else View.GONE
 
-        footer.addView(save)
+        footer.addView(saveButton)
 
-        // Bouton Supprimer fixe, uniquement pour une règle existante
+        // Bouton Supprimer fixe pour les règles existantes
         if (existing != null) {
 
-            val delete = Ui.button(
+            val deleteButton = Ui.button(
                 a,
                 "Supprimer cette règle",
                 false
             ) {
-
                 AlertDialog.Builder(a)
                     .setTitle("Supprimer cette règle ?")
                     .setMessage(
@@ -329,7 +338,7 @@ class RuleActivity : Activity() {
                     .show()
             }
 
-            footer.addView(delete)
+            footer.addView(deleteButton)
         }
 
         container.addView(footer)
